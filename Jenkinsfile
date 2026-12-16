@@ -27,32 +27,48 @@ pipeline {
             }
         }
 
-        stage('Docker Hub Login and Push') {
-            steps {
-                withCredentials([usernamePassword(
-                    credentialsId: 'dockerhub-credentials',
-                    usernameVariable: 'DOCKER_USER',
-                    passwordVariable: 'DOCKER_TOKEN'
-                )]) {
-                    powershell '''
-                        $env:DOCKER_TOKEN | docker login -u $env:DOCKER_USER --password-stdin
+       
+stage('Docker Hub Login and Push') {
+    steps {
+        withCredentials([usernamePassword(
+            credentialsId: 'dockerhub-credentials',
+            usernameVariable: 'DOCKER_USER',
+            passwordVariable: 'DOCKER_TOKEN'
+        )]) {
+            powershell '''
+                $tokenFile = Join-Path $env:WORKSPACE "docker-token.txt"
 
-                        if ($LASTEXITCODE -ne 0) {
-                            exit 1
-                        }
+                try {
+                    $encoding = New-Object System.Text.UTF8Encoding($false)
 
-                        docker push veeresha22/calculator-app:latest
+                    [System.IO.File]::WriteAllText(
+                        $tokenFile,
+                        $env:DOCKER_TOKEN,
+                        $encoding
+                    )
 
-                        if ($LASTEXITCODE -ne 0) {
-                            exit 1
-                        }
+                    cmd.exe /c "docker login -u $env:DOCKER_USER --password-stdin < `"$tokenFile`""
 
-                        docker logout
-                    '''
+                    if ($LASTEXITCODE -ne 0) {
+                        exit 1
+                    }
+
+                    docker push veeresha22/calculator-app:latest
+
+                    if ($LASTEXITCODE -ne 0) {
+                        exit 1
+                    }
+
+                    docker logout
                 }
-            }
+                finally {
+                    Remove-Item $tokenFile -Force -ErrorAction SilentlyContinue
+                }
+            '''
         }
     }
+}
+
 
     post {
         success {
