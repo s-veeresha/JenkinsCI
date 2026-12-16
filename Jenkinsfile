@@ -21,6 +21,24 @@ pipeline {
             }
         }
 
+        stage('SonarQube Analysis') {
+            steps {
+                withSonarQubeEnv('SonarQube') {
+                    bat 'mvn -B sonar:sonar'
+                }
+            }
+        }
+
+        stage('Quality Gate') {
+            steps {
+                timeout(time: 5, unit: 'MINUTES') {
+                    waitForQualityGate(
+                        abortPipeline: true
+                    )
+                }
+            }
+        }
+
         stage('Docker Build') {
             steps {
                 bat 'docker build -t veeresha22/calculator-app:latest .'
@@ -58,9 +76,9 @@ pipeline {
                                 exit 1
                             }
 
-                            docker logout
                         }
                         finally {
+                            docker logout
                             Remove-Item $tokenFile -Force -ErrorAction SilentlyContinue
                         }
                     '''
@@ -71,7 +89,7 @@ pipeline {
 
     post {
         success {
-            echo 'Calculator application built and pushed to Docker Hub successfully!'
+            echo 'Build, SonarQube Analysis, Quality Gate and Docker Push completed successfully!'
         }
 
         failure {
