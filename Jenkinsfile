@@ -34,13 +34,18 @@ pipeline {
                     usernameVariable: 'DOCKER_USER',
                     passwordVariable: 'DOCKER_TOKEN'
                 )]) {
-                    bat '''
-                        @echo off
-                        echo %DOCKER_TOKEN% | docker login -u %DOCKER_USER% --password-stdin
-                        if errorlevel 1 exit /b 1
+                    powershell '''
+                        $env:DOCKER_TOKEN | docker login -u $env:DOCKER_USER --password-stdin
+
+                        if ($LASTEXITCODE -ne 0) {
+                            exit 1
+                        }
 
                         docker push veeresha22/calculator-app:latest
-                        if errorlevel 1 exit /b 1
+
+                        if ($LASTEXITCODE -ne 0) {
+                            exit 1
+                        }
 
                         docker logout
                     '''
