@@ -27,48 +27,47 @@ pipeline {
             }
         }
 
-       
-stage('Docker Hub Login and Push') {
-    steps {
-        withCredentials([usernamePassword(
-            credentialsId: 'dockerhub-credentials',
-            usernameVariable: 'DOCKER_USER',
-            passwordVariable: 'DOCKER_TOKEN'
-        )]) {
-            powershell '''
-                $tokenFile = Join-Path $env:WORKSPACE "docker-token.txt"
+        stage('Docker Hub Login and Push') {
+            steps {
+                withCredentials([usernamePassword(
+                    credentialsId: 'dockerhub-pat-new',
+                    usernameVariable: 'DOCKER_USER',
+                    passwordVariable: 'DOCKER_TOKEN'
+                )]) {
+                    powershell '''
+                        $tokenFile = Join-Path $env:WORKSPACE "docker-token.txt"
 
-                try {
-                    $encoding = New-Object System.Text.UTF8Encoding($false)
+                        try {
+                            $encoding = New-Object System.Text.UTF8Encoding($false)
 
-                    [System.IO.File]::WriteAllText(
-                        $tokenFile,
-                        $env:DOCKER_TOKEN,
-                        $encoding
-                    )
+                            [System.IO.File]::WriteAllText(
+                                $tokenFile,
+                                $env:DOCKER_TOKEN,
+                                $encoding
+                            )
 
-                    cmd.exe /c "docker login -u $env:DOCKER_USER --password-stdin < `"$tokenFile`""
+                            cmd.exe /c "docker login -u $env:DOCKER_USER --password-stdin < `"$tokenFile`""
 
-                    if ($LASTEXITCODE -ne 0) {
-                        exit 1
-                    }
+                            if ($LASTEXITCODE -ne 0) {
+                                exit 1
+                            }
 
-                    docker push veeresha22/calculator-app:latest
+                            docker push veeresha22/calculator-app:latest
 
-                    if ($LASTEXITCODE -ne 0) {
-                        exit 1
-                    }
+                            if ($LASTEXITCODE -ne 0) {
+                                exit 1
+                            }
 
-                    docker logout
+                            docker logout
+                        }
+                        finally {
+                            Remove-Item $tokenFile -Force -ErrorAction SilentlyContinue
+                        }
+                    '''
                 }
-                finally {
-                    Remove-Item $tokenFile -Force -ErrorAction SilentlyContinue
-                }
-            '''
+            }
         }
     }
-}
-
 
     post {
         success {
