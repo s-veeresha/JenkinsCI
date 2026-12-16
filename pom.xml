@@ -7,7 +7,7 @@
     <modelVersion>4.0.0</modelVersion>
 
     <groupId>com.example</groupId>
-    <artifactId>Jenkins-Calculator-CI</artifactId>
+    <artifactId>Jenkins-Calculator</artifactId>
     <version>0.0.1-SNAPSHOT</version>
 
     <properties>
@@ -22,7 +22,6 @@
     </properties>
 
     <dependencies>
-
         <!-- JUnit 4 Testing Framework -->
         <dependency>
             <groupId>junit</groupId>
@@ -30,7 +29,6 @@
             <version>4.13.2</version>
             <scope>test</scope>
         </dependency>
-
     </dependencies>
 
     <build>
