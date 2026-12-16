@@ -9,34 +9,45 @@ pipeline {
 
     stages {
 
-        stage('Inspect POM') {
+        stage('Fix POM Formatting') {
             steps {
-                echo 'Inspecting the actual POM downloaded by Jenkins'
+                echo 'Removing leading whitespace from pom.xml'
 
-                bat '''
-                    echo ===== CURRENT DIRECTORY =====
-                    cd
+                powershell '''
+                    $path = "pom.xml"
 
-                    echo ===== POM FILE LOCATION =====
-                    dir pom.xml
+                    $content = [System.IO.File]::ReadAllText($path)
 
-                    echo ===== FIRST 10 LINES =====
-                    powershell -NoProfile -Command "Get-Content .\\pom.xml -TotalCount 10"
+                    $content = $content.TrimStart(
+                        [char[]]@(13, 10, 32, 9)
+                    )
 
-                    echo ===== FIRST 50 BYTES =====
-                    powershell -NoProfile -Command "$b=[IO.File]::ReadAllBytes('pom.xml'); $n=[Math]::Min(49,$b.Length-1); [BitConverter]::ToString($b[0..$n])"
+                    $encoding = New-Object System.Text.UTF8Encoding($false)
+
+                    [System.IO.File]::WriteAllText(
+                        $path,
+                        $content,
+                        $encoding
+                    )
+
+                    Write-Host "POM formatting corrected."
+
+                    Get-Content $path -TotalCount 5
                 '''
             }
         }
 
         stage('Build') {
             steps {
+                echo 'Building Maven project and running tests'
                 bat 'mvn -B clean package'
             }
         }
 
         stage('SonarQube Analysis') {
             steps {
+                echo 'Running SonarQube analysis'
+
                 withSonarQubeEnv('SonarQube') {
                     bat 'mvn -B sonar:sonar'
                 }
@@ -45,8 +56,10 @@ pipeline {
 
         stage('Quality Gate') {
             steps {
+                echo 'Checking SonarQube Quality Gate'
+
                 timeout(time: 5, unit: 'MINUTES') {
-                    waitForQualityGate abortPipeline: true
+                    waitForQualityGate(abortPipeline: true)
                 }
             }
         }
@@ -54,11 +67,11 @@ pipeline {
 
     post {
         success {
-            echo 'Build and SonarQube analysis successful!'
+            echo 'SUCCESS: Maven Build and SonarQube Analysis completed!'
         }
 
         failure {
-            echo 'Pipeline failed. Check Console Output.'
+            echo 'FAILURE: Check Console Output.'
         }
 
         always {
