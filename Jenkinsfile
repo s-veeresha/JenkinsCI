@@ -2,6 +2,10 @@
 pipeline {
     agent any
 
+    tools {
+        maven 'Maven3'
+    }
+
     stages {
 
         stage('Checkout') {
@@ -33,7 +37,7 @@ pipeline {
                         @echo off
                         echo %DOCKER_TOKEN% | docker login -u %DOCKER_USER% --password-stdin
                         if errorlevel 1 exit /b 1
-                        docker push YOUR_DOCKERHUB_USERNAME/calculator-app:latest
+                        docker push veeresha22/calculator-app:latest
                         if errorlevel 1 exit /b 1
                         docker logout
                     '''
