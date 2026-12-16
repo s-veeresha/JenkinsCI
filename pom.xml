@@ -1,71 +1,77 @@
 
-<?xml version="1.0" encoding="UTF-8"?>
-<project xmlns="http://maven.apache.org/POM/4.0.0"
-         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+pipeline {
+    agent any
 
-    <modelVersion>4.0.0</modelVersion>
+    tools {
+        jdk 'JDK25'
+        maven 'Maven3'
+    }
 
-    <groupId>com.example</groupId>
-    <artifactId>Jenkins-Calculator</artifactId>
-    <version>0.0.1-SNAPSHOT</version>
+    stages {
 
-    <properties>
-        <!-- Java Configuration -->
-        <maven.compiler.release>25</maven.compiler.release>
-        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+        stage('Checkout') {
+            steps {
+                echo 'Checking out source code from GitHub...'
+                checkout scm
+            }
+        }
 
-        <!-- SonarQube Configuration -->
-        <sonar.projectKey>Jenkins-Calculator</sonar.projectKey>
-        <sonar.projectName>Jenkins-Calculator</sonar.projectName>
-        <sonar.host.url>http://localhost:9000</sonar.host.url>
-    </properties>
+        stage('Inspect POM') {
+            steps {
+                echo 'Checking Maven POM file...'
 
-    <dependencies>
-        <!-- JUnit 4 Testing Framework -->
-        <dependency>
-            <groupId>junit</groupId>
-            <artifactId>junit</artifactId>
-            <version>4.13.2</version>
-            <scope>test</scope>
-        </dependency>
-    </dependencies>
+                bat '''
+                    echo ===== POM FIRST 5 LINES =====
+                    powershell -NoProfile -Command "Get-Content pom.xml -TotalCount 5"
 
-    <build>
-        <plugins>
+                    echo ===== POM FIRST BYTES =====
+                    powershell -NoProfile -Command "$b = [System.IO.File]::ReadAllBytes('pom.xml'); $n = [Math]::Min(39, $b.Length - 1); [BitConverter]::ToString($b[0..$n])"
 
-            <!-- Maven Compiler Plugin -->
-            <plugin>
-                <groupId>org.apache.maven.plugins</groupId>
-                <artifactId>maven-compiler-plugin</artifactId>
-                <version>3.14.1</version>
-                <configuration>
-                    <release>25</release>
-                </configuration>
-            </plugin>
+                    echo ===== MAVEN VALIDATION =====
+                    mvn -B validate
+                '''
+            }
+        }
 
-            <!-- Maven JAR Plugin -->
-            <plugin>
-                <groupId>org.apache.maven.plugins</groupId>
-                <artifactId>maven-jar-plugin</artifactId>
-                <version>3.4.2</version>
-                <configuration>
-                    <archive>
-                        <manifest>
-                            <mainClass>Calculator</mainClass>
-                        </manifest>
-                    </archive>
-                </configuration>
-            </plugin>
+        stage('Build') {
+            steps {
+                echo 'Building project and running tests...'
+                bat 'mvn -B clean package'
+            }
+        }
 
-            <!-- SonarQube Maven Plugin -->
-            <plugin>
-                <groupId>org.sonarsource.scanner.maven</groupId>
-                <artifactId>sonar-maven-plugin</artifactId>
-                <version>5.5.0.6356</version>
-            </plugin>
+        stage('SonarQube Analysis') {
+            steps {
+                echo 'Starting SonarQube code analysis...'
 
-        </plugins>
-    </build>
+                withSonarQubeEnv('SonarQube') {
+                    bat 'mvn -B sonar:sonar'
+                }
+            }
+        }
 
-</project>
+        stage('Quality Gate') {
+            steps {
+                echo 'Waiting for SonarQube Quality Gate result...'
+
+                timeout(time: 5, unit: 'MINUTES') {
+                    waitForQualityGate(abortPipeline: true)
+                }
+            }
+        }
+    }
+
+    post {
+        success {
+            echo 'SUCCESS: Build and SonarQube analysis completed!'
+        }
+
+        failure {
+            echo 'FAILURE: Check the Console Output for details.'
+        }
+
+        always {
+            echo 'Pipeline execution finished.'
+        }
+    }
+}
