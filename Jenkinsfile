@@ -3,6 +3,7 @@ pipeline {
     agent any
 
     tools {
+        jdk 'JDK25'
         maven 'Maven3'
     }
 
@@ -16,7 +17,7 @@ pipeline {
 
         stage('Build') {
             steps {
-                bat 'mvn clean package'
+                bat 'mvn -B clean package'
             }
         }
 
@@ -37,8 +38,10 @@ pipeline {
                         @echo off
                         echo %DOCKER_TOKEN% | docker login -u %DOCKER_USER% --password-stdin
                         if errorlevel 1 exit /b 1
+
                         docker push veeresha22/calculator-app:latest
                         if errorlevel 1 exit /b 1
+
                         docker logout
                     '''
                 }
@@ -48,10 +51,15 @@ pipeline {
 
     post {
         success {
-            echo 'Calculator application pushed to Docker Hub successfully!'
+            echo 'Calculator application built and pushed to Docker Hub successfully!'
         }
+
         failure {
             echo 'Pipeline failed. Check Console Output.'
+        }
+
+        always {
+            echo 'Pipeline execution finished.'
         }
     }
 }
