@@ -16,8 +16,8 @@
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
 
         <!-- SonarQube Configuration -->
-        <sonar.projectKey>Jenkins-Calculator-CI</sonar.projectKey>
-        <sonar.projectName>Jenkins-Calculator-CI</sonar.projectName>
+        <sonar.projectKey>Jenkins-Calculator</sonar.projectKey>
+        <sonar.projectName>Jenkins-Calculator</sonar.projectName>
         <sonar.host.url>http://localhost:9000</sonar.host.url>
     </properties>
 
