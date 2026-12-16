@@ -2,14 +2,9 @@
 pipeline {
     agent any
 
-    tools {
-        jdk 'JDK25'
-        maven 'Maven3'
-    }
-
     stages {
 
-        stage('Git Checkout') {
+        stage('Checkout') {
             steps {
                 checkout scm
             }
@@ -17,35 +12,31 @@ pipeline {
 
         stage('Build') {
             steps {
-                echo 'Building the Maven project...'
-                bat 'mvn clean compile'
+                bat 'mvn clean package'
             }
         }
 
-        stage('Test') {
+        stage('Docker Build') {
             steps {
-                echo 'Running JUnit test cases...'
-                bat 'mvn test'
-            }
-            post {
-                always {
-                    junit 'target/surefire-reports/*.xml'
-                }
+                bat 'docker build -t veeresha22/calculator-app:latest .'
             }
         }
 
-        stage('Package') {
+        stage('Docker Hub Login and Push') {
             steps {
-                echo 'Packaging the application...'
-                bat 'mvn package -DskipTests'
-            }
-        }
-
-        stage('SonarQube Analysis') {
-            steps {
-                echo 'Performing SonarQube analysis...'
-                withSonarQubeEnv('SonarQube') {
-                    bat 'mvn org.sonarsource.scanner.maven:sonar-maven-plugin:5.1.0.4751:sonar -Dsonar.projectKey=Jenkins-Calculator-CI'
+                withCredentials([usernamePassword(
+                    credentialsId: 'dockerhub-credentials',
+                    usernameVariable: 'DOCKER_USER',
+                    passwordVariable: 'DOCKER_TOKEN'
+                )]) {
+                    bat '''
+                        @echo off
+                        echo %DOCKER_TOKEN% | docker login -u %DOCKER_USER% --password-stdin
+                        if errorlevel 1 exit /b 1
+                        docker push YOUR_DOCKERHUB_USERNAME/calculator-app:latest
+                        if errorlevel 1 exit /b 1
+                        docker logout
+                    '''
                 }
             }
         }
@@ -53,11 +44,10 @@ pipeline {
 
     post {
         success {
-            echo 'CI Pipeline executed successfully!'
+            echo 'Calculator application pushed to Docker Hub successfully!'
         }
-
         failure {
-            echo 'CI Pipeline failed. Check the Console Output.'
+            echo 'Pipeline failed. Check Console Output.'
         }
     }
 }
