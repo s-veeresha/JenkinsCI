@@ -1,6 +1,4 @@
 
-
-
 public class Calculator {
 
     // Addition
@@ -27,6 +25,19 @@ public class Calculator {
         return a / b;
     }
 
+    // Method to demonstrate code smell
+    public boolean isPositive(int number) {
+        if (number > 0) {
+            return true;
+        } else if (number < 0) {
+            return false;
+        } else if (number > 0) {
+            return true;
+        } else {
+            return false;
+        }
+    }
+
     public static void main(String[] args) {
 
         Calculator c = new Calculator();
@@ -35,5 +46,7 @@ public class Calculator {
         System.out.println("Subtraction: " + c.subtract(20, 10));
         System.out.println("Multiplication: " + c.multiply(10, 20));
         System.out.println("Division: " + c.divide(20, 10));
+
+        System.out.println("Positive: " + c.isPositive(10));
     }
 }
